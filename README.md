@@ -23,12 +23,12 @@ The rest of Frugalkey (the side panel UI and the website) lives in a private rep
 | Full history kept for Bring back full history stays on your device, is size-limited and is erased by Clear keys, chats and usage | `src/core/history.ts` |
 | The founder license check asks ExtensionPay which plans are on sale and sends nothing about you | `refreshOffers` in `src/background.ts`, `src/core/offers.ts` |
 | Half price (0.6.0) asks the same provider for its flex tier, or Claude's Message Batches API. If the cheaper tier is busy or unavailable, nothing is resent at full price until you tap to do so | `chat`, `sendLater` and `checkBatch` in `src/background.ts`, `src/core/tiers.ts` |
-| Exact token counts (0.6.0) send Anthropic's free counting endpoint only the history and instructions it has already received. Your unsent draft never leaves the device | `countHistory` in `src/background.ts`, `countRequest` in `src/adapters/anthropic.ts` |
+| Exact token counts (0.6.0) send Anthropic's free counting endpoint the history and instructions your next Claude message would include, including a chat you have just transferred to Claude. Your unsent draft is never sent for counting | `countHistory` in `src/background.ts`, `countRequest` in `src/adapters/anthropic.ts` |
 | Short answers (0.6.0) adds one brevity rule to the system prompt and lowers the reply-length cap; nothing else changes | `prepare` in `src/background.ts`, `SHORT_RULE` in `src/core/rules.ts` |
 
 ## Conversation transfer
 
-Check `src/core/transfer.ts` and `src/background.ts`. The Manual default asks before moving text. Auto carries conversation text every time the user switches provider. Separate uses individual provider histories. Switching operates locally. The next send or split sends the working conversation to the selected service, which can include sensitive text or a brief. OpenRouter also routes requests to an upstream model provider.
+Check `src/core/transfer.ts` and `src/background.ts`. The Manual default asks before moving text. Auto carries conversation text every time the user switches provider. Separate uses individual provider histories. Transferring a chat to Claude sends its history to Anthropic's token counter right away. With other providers, switching operates locally. The next send or split sends the working conversation to the selected service, which can include sensitive text or a brief. OpenRouter also routes requests to an upstream model provider.
 
 ## Verify a store build
 
