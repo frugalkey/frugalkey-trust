@@ -1,4 +1,4 @@
-Required Notice: Copyright 2026 Alex Tolbert (https://frugalkey.com)
+Required Notice: Copyright 2026 Frugalkey (https://frugalkey.com)
 
 Licensor Line of Business: Frugalkey, a browser extension and related services that help people use AI provider APIs with their own keys and reduce their API costs (https://frugalkey.com)
 
