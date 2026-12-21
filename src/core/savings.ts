@@ -47,9 +47,28 @@ export interface Ledger {
   baseline: number;
   tokens: number;
   unpriced: number;
+  /** Net caching saving from provider-reported cache tokens (0.4.0+). Can be negative while cache writes outweigh reads. */
+  measured?: number;
+  /** Tokens trimming and splitting kept out, priced at the input rate (0.4.0+). */
+  estimated?: number;
 }
 
-export const emptyLedger = (): Ledger => ({ actual: 0, baseline: 0, tokens: 0, unpriced: 0 });
+export const emptyLedger = (): Ledger => ({ actual: 0, baseline: 0, tokens: 0, unpriced: 0, measured: 0, estimated: 0 });
+
+/** Caching saving for one call: cache reads re-priced at the normal input rate, minus any extra cache-write cost. */
+export function cacheSaving(u: Usage, p: Price | null): number | null {
+  if (!p || p.input == null) return null;
+  if (u.cacheRead && p.cacheRead == null) return null;
+  const read = u.cacheRead * (p.input - (p.cacheRead ?? p.input));
+  const write = u.cacheWrite * ((p.cacheWrite ?? p.input) - p.input);
+  return (read - write) / PER;
+}
+
+/** Input tokens kept out of a request, priced at the input rate. Always an estimate (about 4 characters a token). */
+export function avoidedCost(avoidedInputTokens: number, p: Price | null): number | null {
+  if (!p || p.input == null) return null;
+  return (Math.max(0, avoidedInputTokens) * p.input) / PER;
+}
 
 /** Add one call to a running total. Calls without a verified price are counted but never priced. */
 export function record(l: Ledger, u: Usage, p: Price | null, avoided: number): Ledger {
@@ -57,10 +76,74 @@ export function record(l: Ledger, u: Usage, p: Price | null, avoided: number): L
   const b = baselineCost(u, p, avoided);
   const tokens = l.tokens + totalTokens(u);
   if (a == null || b == null) return { ...l, tokens, unpriced: l.unpriced + 1 };
-  return { actual: l.actual + a, baseline: l.baseline + b, tokens, unpriced: l.unpriced };
+  // A provider that reports a zero charge (free credit or route) gets no saving at all, as in baselineCost.
+  const free = u.billed === 0;
+  return {
+    actual: l.actual + a, baseline: l.baseline + b, tokens, unpriced: l.unpriced,
+    measured: (l.measured ?? 0) + (free ? 0 : cacheSaving(u, p) ?? 0),
+    estimated: (l.estimated ?? 0) + (free ? 0 : avoidedCost(avoided, p) ?? 0),
+  };
 }
 
 export function saved(l: Ledger): { dollars: number; percent: number } {
   const dollars = Math.max(0, l.baseline - l.actual);
   return { dollars, percent: l.baseline > 0 ? Math.round((dollars / l.baseline) * 100) : 0 };
+}
+
+export interface SavedBreakdown {
+  /** Net saved, never below zero. Equals measured + estimated. */
+  total: number;
+  percent: number;
+  /** Caching saving, from provider-reported tokens. Never below zero. */
+  measured: number;
+  /** Trimming and splitting, plus any saving recorded before 0.4.0 split the figures. */
+  estimated: number;
+  /** How much more caching cost than it saved, when it did; 0 otherwise. */
+  cacheOverspend: number;
+}
+
+/**
+ * The meter's split. Upgrade and review messages quote only `measured` as fact;
+ * `estimated` is always labelled "about". Savings recorded before 0.4.0 carry no
+ * split, so they count as estimated rather than claimed as measured.
+ */
+export function savedBreakdown(l: Ledger): SavedBreakdown {
+  const { dollars: total, percent } = saved(l);
+  const m = l.measured ?? 0;
+  const measured = Math.min(total, Math.max(0, m));
+  return { total, percent, measured, estimated: Math.max(0, total - measured), cacheOverspend: Math.max(0, -m) };
+}
+
+export const PRICE_STALE_DAYS = 30;
+
+/** The price file's check date for a model, and whether it is old enough to show in amber. */
+export function priceCheck(provider: ProviderId, model: string, now = Date.now(), table: Record<string, Price> = PRICES):
+  { checked: string; ageDays: number; stale: boolean } | null {
+  const p = priceFor(provider, model, table);
+  if (!p?.verified || !p.checked) return null;
+  const at = Date.parse(`${p.checked}T00:00:00Z`);
+  if (!Number.isFinite(at)) return null;
+  const ageDays = Math.max(0, Math.floor((now - at) / 86_400_000));
+  return { checked: p.checked, ageDays, stale: ageDays > PRICE_STALE_DAYS };
+}
+
+// ---------- This week (0.5.0, for the shareable savings card) ----------
+
+export interface WeekLedger { week: string; ledger: Ledger }
+
+/** Local date (YYYY-MM-DD) of the Monday that starts this week. */
+export function weekKey(now = new Date()): string {
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+export function thisWeek(w: WeekLedger | null, now = new Date()): WeekLedger {
+  const week = weekKey(now);
+  return w && w.week === week ? w : { week, ledger: emptyLedger() };
+}
+
+export function recordWeek(w: WeekLedger | null, u: Usage, p: Price | null, avoided: number, now = new Date()): WeekLedger {
+  const cur = thisWeek(w, now);
+  return { week: cur.week, ledger: record(cur.ledger, u, p, avoided) };
 }

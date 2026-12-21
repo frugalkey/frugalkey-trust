@@ -10,8 +10,8 @@ export interface SpendState {
   monthSpent: number;
 }
 
-const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-const monthKey = (d: Date) => dayKey(d).slice(0, 7);
+export const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export const monthKey = (d: Date) => dayKey(d).slice(0, 7);
 
 /** Roll the counters over when the local day or month changes. */
 export function rollover(s: SpendState | null, now = new Date()): SpendState {

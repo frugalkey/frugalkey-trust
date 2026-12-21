@@ -29,3 +29,37 @@ export const PACK_LABELS: Record<PackId, string> = {
 export function systemPrompt(pack: PackId, custom: string[] = []): string {
   return [...BASE, ...PACKS[pack], ...custom].map(r => `- ${r}`).join('\n');
 }
+
+// ---------- Workflow skills (0.4.0) ----------
+
+export type SkillId = 'interview';
+
+/**
+ * Interview me: clarify before building, so a run that misses the brief isn't paid for twice.
+ * Added after the pack rules, so the stable pack prefix still caches.
+ */
+const SKILLS: Record<SkillId, string[]> = {
+  interview: [
+    'Interview mode: before doing the task, ask the questions needed to make the request clear.',
+    'Ask at most 3 short questions per turn, most important first; offer likely answers where you can.',
+    'Do not start the work or write a draft while questions remain.',
+    'When the request is clear, or the person says to go ahead, write a short spec titled "Spec": goal, inputs, constraints, decisions, what done looks like, and open risks. Then stop.',
+  ],
+};
+
+export const SKILL_LABELS: Record<SkillId, string> = { interview: 'Interview me' };
+export const isSkill = (x: unknown): x is SkillId => x === 'interview';
+
+export function skillRules(skill: SkillId | null | undefined): string[] {
+  return skill ? SKILLS[skill] : [];
+}
+
+/**
+ * Start over with what we learned: a fresh thread that carries the goal, the
+ * decisions and the lessons, and none of the history. For a thread that went off
+ * course, so the next attempt stops paying to re-send it.
+ */
+export const LESSONS_INSTRUCTION =
+  'This thread is being restarted. Write a Fresh-Start Brief for a new thread, under 200 words: ' +
+  'the goal, confirmed facts and decisions, what was tried that did not work and why, ' +
+  'what to do differently, and the exact next step. Plain sentences, no preamble, no apology.';

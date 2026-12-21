@@ -47,6 +47,10 @@ export interface Price {
   cacheRead: number | null;
   output: number | null;
   verified: boolean;
+  /** Official pricing page the figures were copied from. */
+  source?: string;
+  /** Date (YYYY-MM-DD) the figures were last checked against that page. */
+  checked?: string;
 }
 
 export interface ChatRequestOptions {

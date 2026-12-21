@@ -46,7 +46,7 @@ export const BRIEF_INSTRUCTION =
   'Plain sentences, no preamble.';
 
 /** The fresh thread starts from the brief alone; returns the tokens no longer re-sent each turn. */
-export function startFromBrief(old: ChatMessage[], brief: string): { messages: ChatMessage[]; avoidedPerTurn: number } {
-  const seed: ChatMessage = { role: 'user', text: `Carry-Over Brief from the previous thread:\n${brief}` };
+export function startFromBrief(old: ChatMessage[], brief: string, label = 'Carry-Over Brief'): { messages: ChatMessage[]; avoidedPerTurn: number } {
+  const seed: ChatMessage = { role: 'user', text: `${label} from the previous thread:\n${brief}` };
   return { messages: [seed], avoidedPerTurn: Math.max(0, threadSize(old) - messageTokens(seed, false)) };
 }
