@@ -117,7 +117,7 @@ describe('0.6.0 Claude cache timing', () => {
 
 describe('0.6.0 exact token counts', () => {
   it('counts history with the free endpoint and never sends the draft', async () => {
-    fk.thread = [{ role: 'user', text: 'earlier' }, { role: 'assistant', text: 'reply' }];
+    fk.thread = [{ role: 'user', text: 'earlier' }, { role: 'assistant', text: 'reply' }]; fk.sharedWith = 'anthropic';
     request.mockResolvedValueOnce(ok({ input_tokens: 321 }));
     const r = await run({ type: 'countHistory' });
     expect(r).toMatchObject({ ok: true, count: 321 });

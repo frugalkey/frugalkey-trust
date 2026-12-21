@@ -2,7 +2,11 @@ import type { ChatMessage, ProviderId } from './types';
 
 export type TransferMode = 'manual' | 'auto' | 'separate';
 export type SwitchChoice = 'carry' | 'local';
-type Conversation = { thread: ChatMessage[]; briefAvoided: number };
+type Conversation = {
+  thread: ChatMessage[]; briefAvoided: number;
+  /** The provider this text has already been sent to in a message, brief or batch. Unset means nobody the user chose has it yet. */
+  sharedWith?: ProviderId | null;
+};
 export interface Conversations extends Conversation {
   active: ProviderId | null;
   inactive: Partial<Record<ProviderId, Conversation>>;
@@ -24,15 +28,18 @@ export function activate(s: Conversations, next: ProviderId, choice?: SwitchChoi
     (s.transfer === 'auto' || (s.transfer === 'manual' && choice === 'carry'));
   const inactive = { ...s.inactive };
   if (previous && !s.carriedFrom)
-    inactive[previous] = { thread: s.thread, briefAvoided: s.briefAvoided };
+    inactive[previous] = { thread: s.thread, briefAvoided: s.briefAvoided, sharedWith: s.sharedWith ?? null };
   if (carry) {
     s.carriedFrom ??= previous;
     s.thread = s.thread.map(({role,text}) => ({role,text}));
     // A new provider has no corresponding pre-split usage baseline.
     s.briefAvoided = 0;
+    // The new provider has not seen this text. Nothing may send it until the user does.
+    s.sharedWith = null;
   } else {
     s.thread = inactive[next]?.thread ?? [];
     s.briefAvoided = inactive[next]?.briefAvoided ?? 0;
+    s.sharedWith = inactive[next]?.sharedWith ?? null;
     delete inactive[next];
     s.carriedFrom = null;
   }
@@ -46,6 +53,7 @@ export function restoreLocal(s: Conversations): void {
   const previous = s.inactive[s.active];
   s.thread = previous?.thread ?? [];
   s.briefAvoided = previous?.briefAvoided ?? 0;
+  s.sharedWith = previous?.sharedWith ?? null;
   delete s.inactive[s.active];
   s.carriedFrom = null;
   s.revision++;

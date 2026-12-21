@@ -77,7 +77,7 @@ const DEFAULTS: Stored = {
   sealed: {}, keys: [], active: null, pack: null, auto: true,
   cap: { daily: null, monthly: null }, spend: null, ledger: emptyLedger(),
   transfer: 'manual', carriedFrom: null, revision: 0,
-  thread: [], inactive: {}, briefAvoided: 0, splits: 0,
+  thread: [], inactive: {}, briefAvoided: 0, sharedWith: null, splits: 0,
   firstRun: null, license: { paid: false, installedAt: null, checkedAt: 0 },
   missed: null, missedSplitPrimed: false, nudges: emptyNudges(), usage: emptyUsage(),
   steps: null, archives: [], holdSplit: false, week: null, offers: noOffers(),
@@ -372,6 +372,7 @@ async function chat(s: Stored, messages: ChatMessage[], brief=false, skill: Skil
   if (tier && servedTier(p.provider, result, meta.headers) === 'flex' && u.billed == null) u.tierDiscount = HALF;
   markCache(s, p.provider, p.opts.model, u);
   const r = settle(s, p.provider, u, messages, p.avoided, brief, p.price);
+  s.sharedWith = p.provider;
   return { text: result.text, ...r };
 }
 
@@ -453,6 +454,7 @@ async function sendLater(s: Stored, text: string, attachment?: string): Promise<
     json = await call(anthropic.batchCreateRequest(p.key, p.opts, customId));
     if (typeof json?.id !== 'string') throw new Error('Anthropic did not accept the half-price request. Nothing was queued.');
     s.batch = { id: json.id, customId, provider: 'anthropic', model: p.opts.model, text, ...(attachment ? { attachment } : {}), avoided: p.avoided, at: Date.now() };
+    s.sharedWith = 'anthropic';
   } catch (e: any) {
     return { ok: false, error: e.message, code: e.code ?? 'http', state: publicState(s), draft: text };
   }
@@ -497,6 +499,7 @@ async function checkBatch(s: Stored): Promise<Reply> {
     const r = settle(s, b.provider, u, [...s.thread, asked], b.avoided, false, priceFor(b.provider, b.model));
     const text = parsed.text || '(No text returned.)';
     s.thread = [...s.thread, asked, { role: 'assistant', text }];
+    s.sharedWith = b.provider;
     s.revision++;
     s.batch = null;
     const suggestSplit = planOf(s).savingsOn && !s.holdSplit && shouldSplit(s.thread, DEFAULT_SPLIT);
@@ -578,6 +581,7 @@ async function flexFinish(s: Stored, f: FlexStart, result: { text: string; usage
   // The thread was held while this ran; if it moved anyway (another window wiped it), keep the charge but not the reply.
   if (s.revision === f.revision) {
     s.thread = [...f.asked, { role: 'assistant', text: result.text }];
+    s.sharedWith = f.p.provider;
     s.revision++;
   }
   const suggestSplit = planOf(s).savingsOn && !s.holdSplit && shouldSplit(s.thread, DEFAULT_SPLIT);
@@ -615,9 +619,13 @@ async function flexSend(req: Extract<Request, { type: 'send' }>): Promise<Reply>
 
 let lastCount: { sig: string; tokens: number } | null = null;
 
-/** The free count of what the next Claude request re-sends: system prompt plus history. The unsent draft never leaves the device. */
+/**
+ * The free count of what the next Claude request re-sends: system prompt plus history. The unsent draft never leaves the device.
+ * Only history Anthropic has already received is counted (0.6.1). A chat just transferred from another provider waits for the
+ * user's next send or split, as the panel promises; until then the panel shows its local estimate.
+ */
 async function countHistory(s: Stored): Promise<Reply> {
-  if (s.active !== 'anthropic' || !s.thread.length) return { ok: true, state: publicState(s) };
+  if (s.active !== 'anthropic' || !s.thread.length || s.sharedWith !== 'anthropic') return { ok: true, state: publicState(s) };
   const k = s.keys.find(x => x.provider === s.active);
   const sig = [s.active, s.revision, k?.model, s.pack, s.short, planOf(s).savingsOn].join('|');
   if (lastCount?.sig === sig) return { ok: true, state: publicState(s), count: lastCount.tokens };
