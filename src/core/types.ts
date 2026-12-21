@@ -39,6 +39,10 @@ export interface Usage {
   /** Input tokens read from a prompt cache. */
   cacheRead: number;
   output: number;
+  /** 0.6.0: the part of cacheWrite written with Anthropic's 1-hour cache (billed at 2x the input rate). */
+  cacheWrite1h?: number;
+  /** 0.6.0: share taken off the whole request by a cheaper service tier (flex or batch), e.g. 0.5. */
+  tierDiscount?: number;
 }
 
 export interface Price {
@@ -60,6 +64,10 @@ export interface ChatRequestOptions {
   maxOutputTokens: number;
   /** Optional per-turn effort hint; adapters ignore it where the provider has no such control. */
   effort?: 'none' | 'low' | 'medium' | 'high' | 'xhigh' | 'max';
+  /** 0.6.0: ask for the provider's half-price flex tier (OpenAI, Gemini, OpenRouter). */
+  tier?: 'flex';
+  /** 0.6.0: Anthropic only, write the prompt cache with the 1-hour lifetime. */
+  cacheTtl?: '1h';
 }
 
 export interface HttpRequest {
@@ -73,4 +81,6 @@ export interface ChatResult {
   text: string;
   usage: Usage;
   model: string;
+  /** The service tier the provider says it used, where it reports one. */
+  servedTier?: string;
 }

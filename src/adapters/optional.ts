@@ -41,7 +41,7 @@ export const xai = {
 
 export const openrouter = {
   ...routerBase,
-  // The public model catalogue cannot authenticate a key. Management keys
+  // The public model catalog cannot authenticate a key. Management keys
   // share the inference prefix, so check the authenticated key endpoint.
   verifyRequest(key:string):HttpRequest {
     return {...routerBase.verifyRequest(key), url:'https://openrouter.ai/api/v1/key'};

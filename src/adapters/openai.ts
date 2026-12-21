@@ -30,10 +30,10 @@ export function openaiCompatible(base: string) {
       ];
       if (base === 'https://api.openai.com' && o.model.startsWith('gpt-6')) {
         const body = { model: o.model, store: false, reasoning: o.effort ? {effort:o.effort} : undefined, instructions: o.system,
-          input: messages.slice(1), max_output_tokens: o.maxOutputTokens };
+          input: messages.slice(1), max_output_tokens: o.maxOutputTokens, ...(o.tier === 'flex' ? { service_tier: 'flex' } : {}) };
         return { url: base + '/v1/responses', method: 'POST', headers: headers(key), body: JSON.stringify(body) };
       }
-      const body = { model: o.model, messages, max_completion_tokens: o.maxOutputTokens };
+      const body = { model: o.model, messages, max_completion_tokens: o.maxOutputTokens, ...(o.tier === 'flex' ? { service_tier: 'flex' } : {}) };
       return { url: `${base}/v1/chat/completions`, method: 'POST', headers: headers(key), body: JSON.stringify(body) };
     },
 
@@ -56,7 +56,8 @@ export function openaiCompatible(base: string) {
           .filter((item: any) => item?.type === 'output_text')
           .map((item: any) => item.text).join('')
         : json?.choices?.[0]?.message?.content ?? '';
-      return { text, usage: self.parseUsage(json?.usage), model: json?.model ?? '' };
+      return { text, usage: self.parseUsage(json?.usage), model: json?.model ?? '',
+        ...(typeof json?.service_tier === 'string' ? { servedTier: json.service_tier } : {}) };
     },
   };
   return self;

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { cacheSaving, emptyLedger, priceCheck, record, saved, savedBreakdown, type Ledger } from '../src/core/savings';
 import { addMissed, capProgress, missedThisMonth, nudgeAllowed, PERSONAL_MONTHLY, trialSummary, trialSummaryDay, emptyNudges } from '../src/core/conversion';
 import { planFor, TRIAL_DAYS, type Plan } from '../src/core/plan';
-import { afterReport, count, dueReport, emptyUsage, onSend, onShown, onUpgradeClick, onUpgraded, REPORT_EVERY_MS, setOptIn } from '../src/core/usage';
+import { afterReport, count, dueReport, emptyUsage, onSend, onShown, onUpgradeClick, onUpgraded, REPORT_EVERY_MS, setOptIn, USAGE_ENDPOINT } from '../src/core/usage';
 import { LESSONS_INSTRUCTION, skillRules, systemPrompt } from '../src/core/rules';
 import type { Price, Usage } from '../src/core/types';
 
@@ -157,7 +157,14 @@ describe('opt-in usage totals', () => {
   });
   it('sends nothing while no endpoint is set', () => {
     const u1 = count(emptyUsage(true), onSend('anthropic', 1, 1), 0);
+    expect(dueReport(u1, meta, REPORT_EVERY_MS * 2, null)).toBeNull();
+  });
+  it('sends nothing until the collector ships, then reports to it', () => {
+    expect(USAGE_ENDPOINT).toBeNull();
+    const u1 = count(emptyUsage(true), onSend('anthropic', 1, 1), 0);
     expect(dueReport(u1, meta, REPORT_EVERY_MS * 2)).toBeNull();
+    expect(dueReport(u1, meta, REPORT_EVERY_MS * 2, 'https://frugalkey.com/api/usage')).not.toBeNull();
+    expect(dueReport(emptyUsage(false), meta, REPORT_EVERY_MS * 2, 'https://frugalkey.com/api/usage')).toBeNull();
   });
   it('reports counts and rounded dollars once a week, with no identifiers', () => {
     let t = count(emptyUsage(true), onSend('anthropic', 0.123, 0.456), 0);

@@ -41,7 +41,7 @@ beforeEach(async () => {
 });
 afterEach(() => { vi.unstubAllGlobals(); });
 
-describe('Worker under mock browser storage, licence and provider', () => {
+describe('Worker under mock browser storage, license and provider', () => {
   it('migrates an existing install and emits a single invitation across concurrent sends and reset', async () => {
     const [a,b] = await Promise.all([run(message), run(message)]);
     expect(a).toMatchObject({ok:true, event:{invite:true}});
@@ -346,7 +346,7 @@ it('keeps effort local to the selected model and summaries on default', async()=
   await run({type:'setEffort',model,effort:'default'});
   expect(fk.keys[0].efforts).toEqual({});
 });
-it('refreshes only the active catalogue and never switches implicitly',async()=>{
+it('refreshes only the active catalog and never switches implicitly',async()=>{
   request.mockResolvedValueOnce({ok:true,json:async()=>({data:[{id:'new-model'}]})});
   expect((await run({type:'refreshModels'})).ok).toBe(true);
   expect(fk.keys[0].model).toBe(model);

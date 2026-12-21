@@ -1,5 +1,5 @@
 /**
- * Founder lifetime licence (0.5.0): one payment, Personal for as long as Frugalkey
+ * Founder lifetime license (0.5.0): one payment, Personal for as long as Frugalkey
  * is offered. Limited to the first 100 buyers. ExtensionPay can't count sales, so
  * the owner archives the plan in ExtensionPay after the 100th, and the panel stops
  * showing it because the offer appears only while ExtensionPay lists the plan.
@@ -25,7 +25,7 @@ export function founderOffer(plans: unknown): Offer | null {
   return Number.isInteger(cents) && cents > 0 && /^[A-Z]{3}$/.test(currency) ? { cents, currency } : null;
 }
 
-/** Whether a paid licence is the one-time founder licence rather than a subscription. */
+/** Whether a paid license is the one-time founder license rather than a subscription. */
 export function isLifetime(user: { paid?: unknown; plan?: { nickname?: unknown; interval?: unknown } | null }): boolean {
   return user.paid === true && !!user.plan && (user.plan.nickname === FOUNDER_PLAN || oneTime(user.plan.interval));
 }

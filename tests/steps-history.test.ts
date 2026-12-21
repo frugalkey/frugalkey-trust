@@ -101,7 +101,7 @@ describe('this week', () => {
   });
 });
 
-describe('founder licence offer', () => {
+describe('founder license offer', () => {
   it('appears only while ExtensionPay lists the one-time founder plan', () => {
     const plans = [{ nickname: 'personal-monthly', interval: 'month', unitAmountCents: 600, currency: 'usd' },
       { nickname: 'founder-lifetime', interval: 'once', unitAmountCents: 9900, currency: 'usd' }];
@@ -112,7 +112,7 @@ describe('founder licence offer', () => {
     expect(founderOffer('bad')).toBeNull();
     expect(formatPrice({ cents: 9900, currency: 'USD' })).toBe('$99');
   });
-  it('recognises a lifetime licence', () => {
+  it('recognizes a lifetime license', () => {
     expect(isLifetime({ paid: true, plan: { nickname: 'founder-lifetime', interval: 'once' } })).toBe(true);
     expect(isLifetime({ paid: true, plan: { nickname: 'personal-yearly', interval: 'year' } })).toBe(false);
     expect(isLifetime({ paid: false, plan: { nickname: 'founder-lifetime' } })).toBe(false);

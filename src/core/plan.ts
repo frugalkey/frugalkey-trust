@@ -39,5 +39,5 @@ export function planFor({ paid, startedAt, monthSpent, now = Date.now() }: PlanI
   return { ...base, tier: 'free', trialDaysLeft: 0, savingsOn: monthSpent < FREE_MONTHLY_SPEND };
 }
 
-/** How long a cached licence check is trusted before asking ExtensionPay again. */
+/** How long a cached license check is trusted before asking ExtensionPay again. */
 export const LICENSE_TTL = 6 * 3_600_000;

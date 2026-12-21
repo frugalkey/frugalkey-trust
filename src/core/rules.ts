@@ -63,3 +63,13 @@ export const LESSONS_INSTRUCTION =
   'This thread is being restarted. Write a Fresh-Start Brief for a new thread, under 200 words: ' +
   'the goal, confirmed facts and decisions, what was tried that did not work and why, ' +
   'what to do differently, and the exact next step. Plain sentences, no preamble, no apology.';
+
+// ---------- Short answers (0.6.0) ----------
+
+/**
+ * Output is the most expensive part of a reply. The rule sits in the system prompt for every
+ * request, briefs included, so turning it on changes the cached prefix once, not every turn.
+ */
+export const SHORT_RULE = 'Answer briefly: lead with the answer and skip preamble, restating the question and closing offers. Use a few short paragraphs or a short list at most, unless the person asks for more detail.';
+/** Output cap for chat replies while short answers is on (briefs and step plans keep their own limits). */
+export const SHORT_MAX = 1024;

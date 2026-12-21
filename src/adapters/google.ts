@@ -26,6 +26,8 @@ export const google = {
         parts: [{ text: m.attachment ? `${m.text}\n\n<attached>\n${m.attachment}\n</attached>` : m.text }],
       })),
       generationConfig: { thinkingConfig: o.effort ? {thinkingLevel:o.effort.toUpperCase()} : undefined, maxOutputTokens: o.maxOutputTokens },
+      // 0.6.0: Gemini never upgrades a flex request to standard on its own; a busy flex tier returns 429 or 503.
+      ...(o.tier === 'flex' ? { service_tier: 'flex' } : {}),
     };
     return {
       url: `${BASE}/models/${encodeURIComponent(o.model)}:generateContent`,

@@ -6,13 +6,15 @@
  * and rounded dollar totals only: never an API key, prompt, reply, model output,
  * page content, account ID, ExtensionPay ID or any stable install identifier.
  *
- * Nothing is sent while USAGE_ENDPOINT is null. The endpoint, an updated privacy
- * policy and new data declarations in all three stores ship together.
+ * Reports go to collector/worker.js, which stores the counts with the UTC date only
+ * (no IP address, user agent or identifier). Firefox also needs the optional
+ * technicalAndInteraction data collection permission, asked for when the user opts in.
  */
 import { isSurface, type Surface } from './conversion';
 import type { Tier } from './plan';
 import type { ProviderId } from './types';
 
+/** Null until the collector (collector/) is deployed; then 'https://frugalkey.com/api/usage'. While null the Settings switch is hidden and nothing is sent. */
 export const USAGE_ENDPOINT: string | null = null;
 export const REPORT_EVERY_MS = 7 * 86_400_000;
 
@@ -63,7 +65,7 @@ export function onUpgradeClick(u: UsageTotals, source: unknown): UsageTotals {
   return { ...u, pendingSource: s, clicked: u.optIn && s ? bump(u.clicked, s) : u.clicked };
 }
 
-/** Call when the licence turns from unpaid to paid. */
+/** Call when the license turns from unpaid to paid. */
 export function onUpgraded(u: UsageTotals): UsageTotals {
   const next = { ...u, pendingSource: null };
   return u.optIn ? { ...next, upgrades: bump(u.upgrades, u.pendingSource ?? 'unknown') } : next;

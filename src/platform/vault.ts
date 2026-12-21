@@ -15,7 +15,15 @@ function idb(): Promise<IDBDatabase> {
   });
 }
 
-async function deviceKey(): Promise<CryptoKey> {
+let keyLoad: Promise<CryptoKey> | null = null;
+
+/** One load at a time: two first-run calls must not each create and store a different device key. */
+function deviceKey(): Promise<CryptoKey> {
+  keyLoad ??= loadDeviceKey().finally(() => { keyLoad = null; });
+  return keyLoad;
+}
+
+async function loadDeviceKey(): Promise<CryptoKey> {
   // Every connection is closed after use: an open one would make wipeVault() wait forever.
   const db = await idb();
   try {

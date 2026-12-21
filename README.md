@@ -21,7 +21,10 @@ The rest of Frugalkey (the side panel UI and the website) lives in a private rep
 | The uninstall page is a plain address with nothing about you added to it | `setUninstallURL` in `src/background.ts` |
 | Step plan sends one request per step, each with an output limit that keeps the step within your budget at list price, and stops instead of sending when a step can't fit. It never loops on its own | `src/core/steps.ts`, `stepNext` in `src/background.ts` |
 | Full history kept for Bring back full history stays on your device, is size-limited and is erased by Clear keys, chats and usage | `src/core/history.ts` |
-| The founder licence check asks ExtensionPay which plans are on sale and sends nothing about you | `refreshOffers` in `src/background.ts`, `src/core/offers.ts` |
+| The founder license check asks ExtensionPay which plans are on sale and sends nothing about you | `refreshOffers` in `src/background.ts`, `src/core/offers.ts` |
+| Half price (0.6.0) asks the same provider for its flex tier, or Claude's Message Batches API. If the cheaper tier is busy or unavailable, nothing is resent at full price until you tap to do so | `chat`, `sendLater` and `checkBatch` in `src/background.ts`, `src/core/tiers.ts` |
+| Exact token counts (0.6.0) send Anthropic's free counting endpoint only the history and instructions it has already received. Your unsent draft never leaves the device | `countHistory` in `src/background.ts`, `countRequest` in `src/adapters/anthropic.ts` |
+| Short answers (0.6.0) adds one brevity rule to the system prompt and lowers the reply-length cap; nothing else changes | `prepare` in `src/background.ts`, `SHORT_RULE` in `src/core/rules.ts` |
 
 ## Conversation transfer
 

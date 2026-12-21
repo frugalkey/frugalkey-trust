@@ -1,3 +1,4 @@
+import { cacheSaving } from './savings';
 import type { Price, Usage } from './types';
 
 // Match the signed extension ID, including Chrome-store installations in Edge.
@@ -19,9 +20,8 @@ export function reviewLink(id: string): string | null {
 export function cacheDiscount(u: Usage, p: Price | null): number {
   if (!p?.verified || p.input == null || p.cacheRead == null ||
       (u.cacheWrite && p.cacheWrite == null)) return 0;
-  const read = u.cacheRead * (p.input - p.cacheRead);
-  const write = u.cacheWrite * ((p.cacheWrite ?? p.input) - p.input);
-  return (read - write) / 1_000_000;
+  // Same rule as the meter, including 1-hour cache writes at twice the input rate.
+  return cacheSaving(u, p) ?? 0;
 }
 
 export interface ReviewProgress {

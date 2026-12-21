@@ -38,16 +38,27 @@ export interface PublicState {
   /** True when stored rules (one a day, 7-day dismissal, paid) forbid an unprompted upgrade message. The panel also checks streaming and the trial-end screen. */
   nudgeQuiet: boolean;
   usageOptIn: boolean;
+  /** False until the usage collector ships: the Settings switch stays hidden. */
+  usageAvailable: boolean;
   /** 0.5.0 */
   steps: import('../core/steps').StepRun | null;
   /** The full history this thread was split from, if it can be brought back. */
   restorable: { tokens: number; messages: number } | null;
   holdSplit: boolean;
   week: { week: string; saved: SavedBreakdown };
-  /** The founder licence while ExtensionPay lists it, for unpaid users only. */
+  /** The founder license while ExtensionPay lists it, for unpaid users only. */
   founder: import('../core/offers').Offer | null;
   /** Site access this browser has switched off (origins), which requests need. */
   missingAccess: string[];
+  /** 0.6.0 */
+  short: boolean;
+  longCache: boolean;
+  /** Claude's prompt cache: when it expires and what the next message costs warm or cold. */
+  cache: import('../core/tiers').CacheView | null;
+  /** A Claude message queued at half price, waiting for its reply. */
+  batch: { at: number; text: string } | null;
+  /** How half price works for the active provider: the flex tier, the Claude Batch API, or not offered. */
+  halfPrice: 'flex' | 'batch' | null;
 }
 
 export type Request =
@@ -64,7 +75,13 @@ export type Request =
   | { type: 'setPack'; pack: PackId }
   | { type: 'setAuto'; auto: boolean }
   | { type: 'setCap'; cap: SpendCap }
-  | { type: 'send'; revision: number; provider: ProviderId | null; text: string; attachment?: string; skill?: SkillId }
+  | { type: 'send'; revision: number; provider: ProviderId | null; text: string; attachment?: string; skill?: SkillId; tier?: 'flex' }
+  | { type: 'sendLater'; revision: number; provider: ProviderId | null; text: string; attachment?: string }
+  | { type: 'checkBatch' }
+  | { type: 'cancelBatch' }
+  | { type: 'countHistory' }
+  | { type: 'setShort'; on: boolean }
+  | { type: 'setLongCache'; on: boolean }
   | { type: 'split'; revision: number; provider: ProviderId | null }
   | { type: 'startOver'; revision: number; provider: ProviderId | null }
   | { type: 'nudgeShown'; surface: Surface }
@@ -83,8 +100,8 @@ export type Request =
   | { type: 'restore' };
 
 export type Reply =
-  | { ok: true; state: PublicState; event?: SendEvent }
-  | { ok: false; error: string; code?: 'provider-changed' | 'unknown-key' | 'refused-key' | 'ambiguous-failed' | 'over-cap' | 'free-limit' | 'personal' | 'step-budget' | 'no-access' | 'no-key' | 'http'; state?: PublicState };
+  | { ok: true; state: PublicState; event?: SendEvent; draft?: string; count?: number }
+  | { ok: false; error: string; code?: 'provider-changed' | 'unknown-key' | 'refused-key' | 'ambiguous-failed' | 'over-cap' | 'free-limit' | 'personal' | 'step-budget' | 'no-access' | 'no-key' | 'http' | 'flex-busy' | 'flex-unavailable' | 'batch-pending' | 'batch-failed'; state?: PublicState; draft?: string };
 
 export interface SendEvent {
   text: string;
@@ -95,4 +112,6 @@ export interface SendEvent {
   invite: boolean;
   /** Set on a step-plan reply. */
   step?: { index: number; total: number; budget: number; over: boolean };
+  /** 0.6.0: the reply was billed at half price (flex tier or Claude batch). */
+  halfPrice?: boolean;
 }

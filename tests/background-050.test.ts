@@ -145,14 +145,14 @@ describe('0.5.0 bring back full history', () => {
   });
 });
 
-describe('0.5.0 week and founder licence', () => {
+describe('0.5.0 week and founder license', () => {
   it('tracks this week separately from the lifetime meter', async () => {
     fk.ledger = { actual: 5, baseline: 9, tokens: 1, unpriced: 0 };
     const r = await run(message) as any;
     expect(r.state.week.saved.total).toBeLessThan(r.state.saved.total);
     expect(r.state.week.saved.measured).toBeGreaterThan(0);
   });
-  it('offers the founder licence only while ExtensionPay lists it', async () => {
+  it('offers the founder license only while ExtensionPay lists it', async () => {
     billing.getPlans.mockResolvedValue([{ nickname: 'founder-lifetime', interval: 'once', unitAmountCents: 9900, currency: 'usd' }]);
     expect((await run({ type: 'state' }) as any).state.founder).toEqual({ cents: 9900, currency: 'USD' });
     expect((await run({ type: 'upgrade', plan: 'founder-lifetime', source: 'settings-plan' })).ok).toBe(true);

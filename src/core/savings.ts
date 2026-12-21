@@ -15,11 +15,30 @@ export function totalTokens(u: Usage): number {
 /** What the call actually cost, from the provider's own usage numbers. Null when any needed price is missing. */
 export function actualCost(u: Usage, p: Price | null): number | null {
   if (u.billed != null) return u.billed;
+  const full = standardCost(u, p);
+  return full == null ? null : full * (1 - tierShare(u));
+}
+
+/** Anthropic bills 1-hour cache writes at twice the normal input rate. */
+export const CACHE_1H_MULTIPLIER = 2;
+
+const tierShare = (u: Usage) => u.billed == null && u.tierDiscount && u.tierDiscount > 0 && u.tierDiscount < 1 ? u.tierDiscount : 0;
+
+/** The call at the standard tier: what it would have cost without flex or batch. */
+export function standardCost(u: Usage, p: Price | null): number | null {
   if (!p || p.input == null || p.output == null) return null;
+  const w1h = Math.min(u.cacheWrite, Math.max(0, u.cacheWrite1h ?? 0));
   const cw = u.cacheWrite ? p.cacheWrite ?? p.input : 0;
   const cr = u.cacheRead ? p.cacheRead : 0;
   if (u.cacheRead && cr == null) return null;
-  return (u.uncachedInput * p.input + u.cacheWrite * cw + u.cacheRead * (cr ?? 0) + u.output * p.output) / PER;
+  const writes = (u.cacheWrite - w1h) * cw + w1h * p.input * CACHE_1H_MULTIPLIER;
+  return (u.uncachedInput * p.input + writes + u.cacheRead * (cr ?? 0) + u.output * p.output) / PER;
+}
+
+/** What a cheaper service tier took off this call. Measured: the provider confirms the tier. */
+export function tierSaving(u: Usage, p: Price | null): number | null {
+  const full = standardCost(u, p);
+  return full == null ? null : full * tierShare(u);
 }
 
 /**
@@ -59,8 +78,10 @@ export const emptyLedger = (): Ledger => ({ actual: 0, baseline: 0, tokens: 0, u
 export function cacheSaving(u: Usage, p: Price | null): number | null {
   if (!p || p.input == null) return null;
   if (u.cacheRead && p.cacheRead == null) return null;
+  const w1h = Math.min(u.cacheWrite, Math.max(0, u.cacheWrite1h ?? 0));
   const read = u.cacheRead * (p.input - (p.cacheRead ?? p.input));
-  const write = u.cacheWrite * ((p.cacheWrite ?? p.input) - p.input);
+  const write = (u.cacheWrite - w1h) * ((p.cacheWrite ?? p.input) - p.input) + w1h * p.input * (CACHE_1H_MULTIPLIER - 1);
+  // Priced at standard rates, like the baseline; tierSaving covers the rest, so the two add up to baseline minus actual.
   return (read - write) / PER;
 }
 
@@ -80,7 +101,7 @@ export function record(l: Ledger, u: Usage, p: Price | null, avoided: number): L
   const free = u.billed === 0;
   return {
     actual: l.actual + a, baseline: l.baseline + b, tokens, unpriced: l.unpriced,
-    measured: (l.measured ?? 0) + (free ? 0 : cacheSaving(u, p) ?? 0),
+    measured: (l.measured ?? 0) + (free ? 0 : (cacheSaving(u, p) ?? 0) + (tierSaving(u, p) ?? 0)),
     estimated: (l.estimated ?? 0) + (free ? 0 : avoidedCost(avoided, p) ?? 0),
   };
 }
@@ -104,7 +125,7 @@ export interface SavedBreakdown {
 
 /**
  * The meter's split. Upgrade and review messages quote only `measured` as fact;
- * `estimated` is always labelled "about". Savings recorded before 0.4.0 carry no
+ * `estimated` is always labeled "about". Savings recorded before 0.4.0 carry no
  * split, so they count as estimated rather than claimed as measured.
  */
 export function savedBreakdown(l: Ledger): SavedBreakdown {
